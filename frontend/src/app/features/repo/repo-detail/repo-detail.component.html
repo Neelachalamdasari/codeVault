@@ -1,0 +1,297 @@
+<app-navbar />
+
+<div class="page-container">
+  <div class="breadcrumb">
+    <a routerLink="/">&larr; Back to Dashboard</a>
+  </div>
+
+  <div class="alerts-stack">
+    <app-alert-banner
+      type="error"
+      [message]="errorMessage()"
+      [dismissible]="true"
+      (dismissed)="errorMessage.set(null)"
+    />
+    <app-alert-banner
+      type="success"
+      [message]="successMessage()"
+      [dismissible]="true"
+      (dismissed)="successMessage.set(null)"
+    />
+  </div>
+
+  @if (loading()) {
+    <div class="card empty-state">Loading repository details...</div>
+  } @else if (!repository()) {
+    <div class="card empty-state">
+      <p>Repository not found.</p>
+    </div>
+  } @else {
+    @let repo = repository()!;
+
+    <header class="repo-header card">
+      <div class="repo-header-top">
+        <div class="title-row">
+          <h1>{{ repo.name }}</h1>
+          <app-status-badge [variant]="isPublic() ? 'public' : 'private'">
+            {{ isPublic() ? 'Public' : 'Private' }}
+          </app-status-badge>
+        </div>
+
+        @if (isOwner()) {
+          <div class="header-actions">
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="togglingVisibility()"
+              (click)="onToggleVisibility()"
+            >
+              {{
+                togglingVisibility()
+                  ? 'Updating...'
+                  : 'Switch to ' + (isPublic() ? 'Private' : 'Public')
+              }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger btn-sm"
+              [disabled]="deletingRepo()"
+              (click)="confirmDeleteOpen.set(true)"
+            >
+              Delete Repository
+            </button>
+          </div>
+        }
+      </div>
+
+      <p class="repo-desc">{{ repo.description || 'No description provided.' }}</p>
+
+      <div class="repo-meta-bar">
+        <span>Owner: <strong>{{ ownerUsername() }}</strong></span>
+        <span>ID: <code class="mono">{{ repo._id }}</code></span>
+        @if (repo.createdAt) {
+          <span>Created {{ repo.createdAt | date: 'mediumDate' }}</span>
+        }
+        @if (repo.updatedAt) {
+          <span>Updated {{ repo.updatedAt | date: 'medium' }}</span>
+        }
+      </div>
+    </header>
+
+    <div class="detail-grid">
+      <section class="card content-section">
+        <h2>Repository Content Entries ({{ repo.content.length }})</h2>
+        @if (repo.content.length === 0) {
+          <p class="field-hint">No content entries have been added yet.</p>
+        } @else {
+          <ul class="content-list">
+            @for (entry of repo.content; track $index) {
+              <li class="content-item mono">{{ entry }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (isOwner()) {
+        <section class="card update-section">
+          <h2>Update Repository</h2>
+          <p class="field-hint">
+            Backend endpoint <code class="mono">PUT /repo/update/:id</code> updates the
+            description and appends one entry to <code class="mono">content</code>.
+          </p>
+
+          <form class="update-form" [formGroup]="updateRepoForm" (ngSubmit)="saveRepositoryUpdate()">
+            <div class="form-field">
+              <label class="form-label" for="edit-description">Description</label>
+              <textarea
+                id="edit-description"
+                class="form-control"
+                formControlName="description"
+                placeholder="Repository description"
+              ></textarea>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="append-content">Append content entry *</label>
+              <input
+                id="append-content"
+                type="text"
+                class="form-control mono"
+                formControlName="content"
+                placeholder="e.g. CHANGELOG.md or release note"
+              />
+              @if (
+                updateRepoForm.controls.content.touched &&
+                updateRepoForm.controls.content.invalid
+              ) {
+                <span class="field-error">
+                  Provide a content entry to append (required by the backend update handler).
+                </span>
+              }
+            </div>
+
+            <button type="submit" class="btn btn-primary" [disabled]="savingRepo()">
+              {{ savingRepo() ? 'Saving...' : 'Save changes' }}
+            </button>
+          </form>
+        </section>
+      }
+    </div>
+
+    <section class="card issues-section">
+      <div class="issues-header">
+        <div>
+          <h2>Issues ({{ repo.issues.length }})</h2>
+          <p class="field-hint">
+            View repository issues and inspect/update individual issues via
+            <code class="mono">GET /issue/:id</code> and
+            <code class="mono">PUT /issue/update/:id</code>.
+          </p>
+        </div>
+
+        <form class="issue-lookup-form" (ngSubmit)="loadIssueById()">
+          <input
+            type="text"
+            class="form-control mono lookup-input"
+            placeholder="Issue ObjectId..."
+            [ngModel]="issueLookupId()"
+            (ngModelChange)="issueLookupId.set($event)"
+            name="issueLookupId"
+            aria-label="Issue ID"
+          />
+          <button type="submit" class="btn btn-secondary btn-sm" [disabled]="loadingIssue()">
+            {{ loadingIssue() ? 'Loading...' : 'Fetch Issue' }}
+          </button>
+        </form>
+      </div>
+
+      <app-alert-banner
+        type="error"
+        [message]="issueError()"
+        [dismissible]="true"
+        (dismissed)="issueError.set(null)"
+      />
+      <app-alert-banner
+        type="success"
+        [message]="issueSuccess()"
+        [dismissible]="true"
+        (dismissed)="issueSuccess.set(null)"
+      />
+
+      @if (populatedIssues().length > 0) {
+        <ul class="issue-list">
+          @for (issue of populatedIssues(); track issue._id) {
+            <li class="issue-item">
+              <div class="issue-item-main">
+                <div class="issue-item-top">
+                  <strong>{{ issue.title }}</strong>
+                  <app-status-badge [variant]="issue.status">
+                    {{ issue.status }}
+                  </app-status-badge>
+                </div>
+                <p class="issue-item-desc">{{ issue.description }}</p>
+                <span class="field-hint mono">ID: {{ issue._id }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="loadIssueById(issue._id)"
+              >
+                Inspect / Edit
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (rawIssueIds().length > 0) {
+        <ul class="issue-list">
+          @for (issueId of rawIssueIds(); track issueId) {
+            <li class="issue-item">
+              <span class="mono">{{ issueId }}</span>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="loadIssueById(issueId)"
+              >
+                Load Issue
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-hint">No issues attached to this repository.</p>
+      }
+
+      @if (selectedIssue(); as activeIssue) {
+        <div class="selected-issue-card">
+          <div class="selected-issue-head">
+            <h3>Edit Issue <code class="mono">{{ activeIssue._id }}</code></h3>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="clearSelectedIssue()">
+              Close
+            </button>
+          </div>
+
+          <form class="issue-edit-form" [formGroup]="updateIssueForm" (ngSubmit)="saveIssueUpdate()">
+            <div class="form-field">
+              <label class="form-label" for="issue-title">Title</label>
+              <input
+                id="issue-title"
+                type="text"
+                class="form-control"
+                formControlName="title"
+              />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="issue-desc">Description</label>
+              <textarea
+                id="issue-desc"
+                class="form-control"
+                formControlName="description"
+              ></textarea>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="issue-status">Status</label>
+              <select id="issue-status" class="form-control" formControlName="status">
+                <option value="open">open</option>
+                <option value="closed">closed</option>
+              </select>
+            </div>
+
+            <div class="issue-edit-actions">
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="savingIssue()">
+                {{ savingIssue() ? 'Updating...' : 'Update Issue' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+
+      <div class="backend-limitations">
+        <h3>Unsupported / Broken Issue Endpoints in Unmodified Backend</h3>
+        <p class="field-hint">
+          Per backend inspection (<code class="mono">backend/routes/issue.router.js</code> and
+          <code class="mono">backend/controllers/issueController.js</code>), these endpoints
+          have backend bugs and are intentionally not simulated:
+        </p>
+        <ul>
+          @for (item of issueLimitations; track item.endpoint) {
+            <li>
+              <code class="mono">{{ item.endpoint }}</code>: {{ item.issue }}
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="confirmDeleteOpen()"
+  title="Delete repository"
+  message="Are you sure you want to delete this repository permanently?"
+  confirmLabel="Delete repository"
+  [busy]="deletingRepo()"
+  (confirmed)="confirmDeleteRepository()"
+  (cancelled)="confirmDeleteOpen.set(false)"
+/>

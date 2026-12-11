@@ -1,0 +1,140 @@
+<app-navbar />
+
+<div class="page-container">
+  <div class="dashboard-header">
+    <div>
+      <h1>Repository Dashboard</h1>
+      <p class="subtitle">Manage your repositories and browse public community vaults.</p>
+    </div>
+    <a routerLink="/create" class="btn btn-primary">+ New Repository</a>
+  </div>
+
+  <div class="alerts-stack">
+    <app-alert-banner
+      type="error"
+      [message]="errorMessage()"
+      [dismissible]="true"
+      (dismissed)="errorMessage.set(null)"
+    />
+    <app-alert-banner
+      type="success"
+      [message]="successMessage()"
+      [dismissible]="true"
+      (dismissed)="successMessage.set(null)"
+    />
+  </div>
+
+  <div class="dashboard-grid">
+    <main class="main-column">
+      <div class="toolbar card">
+        <input
+          type="search"
+          class="form-control search-input"
+          placeholder="Search your repositories by name or description..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          aria-label="Search your repositories"
+        />
+
+        <div class="filter-pills" role="group" aria-label="Filter by visibility">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="visibilityFilter() === 'all'"
+            (click)="visibilityFilter.set('all')"
+          >
+            All ({{ userRepos().length }})
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="visibilityFilter() === 'public'"
+            (click)="visibilityFilter.set('public')"
+          >
+            Public
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [class.btn-primary]="visibilityFilter() === 'private'"
+            (click)="visibilityFilter.set('private')"
+          >
+            Private
+          </button>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="card empty-state">Loading your repositories...</div>
+      } @else if (filteredUserRepos().length === 0) {
+        <div class="empty-state">
+          @if (userRepos().length === 0) {
+            <p>You have not created any repositories yet.</p>
+            <a routerLink="/create" class="btn btn-primary btn-sm create-cta">
+              Create your first repository
+            </a>
+          } @else {
+            <p>No repositories match your current search or visibility filter.</p>
+          }
+        </div>
+      } @else {
+        <div class="repo-list">
+          @for (repo of filteredUserRepos(); track repo._id) {
+            <app-repo-card
+              [repo]="repo"
+              [isOwner]="true"
+              [busy]="busyRepoId() === repo._id"
+              (toggleVisibility)="onToggleVisibility($event)"
+              (deleteRepo)="requestDelete($event)"
+            />
+          }
+        </div>
+      }
+    </main>
+
+    <aside class="side-column">
+      <section class="card">
+        <div class="side-header">
+          <h2>Public Repositories</h2>
+          <a routerLink="/explore" class="see-all">Explore all</a>
+        </div>
+
+        @if (loading()) {
+          <p class="field-hint">Loading community repositories...</p>
+        } @else if (publicCommunityRepos().length === 0) {
+          <p class="field-hint">No public repositories from other users yet.</p>
+        } @else {
+          <ul class="community-list">
+            @for (repo of publicCommunityRepos().slice(0, 8); track repo._id) {
+              <li class="community-item">
+                <div class="community-item-top">
+                  <a [routerLink]="['/repo', repo._id]" class="community-name">
+                    {{ repo.name }}
+                  </a>
+                  <app-status-badge variant="public">Public</app-status-badge>
+                </div>
+                <p class="community-desc">
+                  {{ repo.description || 'No description provided.' }}
+                </p>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </aside>
+  </div>
+</div>
+
+<app-confirm-dialog
+  [open]="pendingDelete() !== null"
+  title="Delete repository"
+  [message]="
+    pendingDelete()
+      ? 'Permanently delete repository &quot;' + pendingDelete()!.name + '&quot;? This cannot be undone.'
+      : ''
+  "
+  confirmLabel="Delete repository"
+  [busy]="busyRepoId() !== null"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+/>

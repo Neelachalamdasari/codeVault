@@ -1,0 +1,82 @@
+<header class="navbar-shell">
+  <div class="navbar-inner">
+    <div class="navbar-left">
+      <a class="brand" routerLink="/" (click)="closeMenu()">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 2L3 7v10l9 5 9-5V7l-9-5z"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M9 10.5L7 12l2 1.5M15 10.5L17 12l-2 1.5M13 9l-2 6"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="brand-name">CodeVault</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          Dashboard
+        </a>
+        <a routerLink="/explore" routerLinkActive="active">Explore</a>
+        <a routerLink="/create" routerLinkActive="active">New Repository</a>
+        <a routerLink="/profile" routerLinkActive="active">Profile</a>
+      </nav>
+    </div>
+
+    <div class="navbar-right">
+      @if (authService.user(); as user) {
+        <a class="user-pill" routerLink="/profile">
+          <span class="avatar-dot">{{ user.username.slice(0, 1).toUpperCase() }}</span>
+          <span>{{ user.username }}</span>
+        </a>
+      }
+      <button type="button" class="btn btn-secondary btn-sm" (click)="logout()">
+        Sign out
+      </button>
+
+      <button
+        type="button"
+        class="menu-toggle"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuOpen()"
+        aria-label="Toggle navigation menu"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </div>
+
+  @if (menuOpen()) {
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMenu()"
+      >
+        Dashboard
+      </a>
+      <a routerLink="/explore" routerLinkActive="active" (click)="closeMenu()">Explore</a>
+      <a routerLink="/create" routerLinkActive="active" (click)="closeMenu()">
+        New Repository
+      </a>
+      <a routerLink="/profile" routerLinkActive="active" (click)="closeMenu()">Profile</a>
+      <button type="button" class="btn btn-danger btn-sm mobile-logout" (click)="logout()">
+        Sign out
+      </button>
+    </nav>
+  }
+</header>

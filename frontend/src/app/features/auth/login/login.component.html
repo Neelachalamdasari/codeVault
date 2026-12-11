@@ -1,0 +1,70 @@
+<div class="auth-shell">
+  <div class="auth-header">
+    <svg class="auth-logo" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 2L3 7v10l9 5 9-5V7l-9-5z"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M9 10.5L7 12l2 1.5M15 10.5L17 12l-2 1.5M13 9l-2 6"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <h1>Sign in to CodeVault</h1>
+    <p class="auth-subtitle">Access your repositories, visibility settings, and profile</p>
+  </div>
+
+  <div class="card auth-card">
+    <app-alert-banner
+      type="error"
+      [message]="errorMessage()"
+      [dismissible]="true"
+      (dismissed)="errorMessage.set(null)"
+    />
+
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-field">
+        <label class="form-label" for="login-email">Email address</label>
+        <input
+          id="login-email"
+          type="email"
+          class="form-control"
+          formControlName="email"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <span class="field-error">Enter a valid email address.</span>
+        }
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="login-password">Password</label>
+        <input
+          id="login-password"
+          type="password"
+          class="form-control"
+          formControlName="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field-error">Password is required.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary auth-submit" [disabled]="loading()">
+        {{ loading() ? 'Signing in...' : 'Sign in' }}
+      </button>
+    </form>
+  </div>
+
+  <div class="card auth-footer">
+    New to CodeVault? <a routerLink="/signup">Create an account</a>
+  </div>
+</div>

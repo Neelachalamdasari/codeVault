@@ -1,0 +1,86 @@
+<app-navbar />
+
+<div class="page-container">
+  <div class="create-wrapper">
+    <div class="page-head">
+      <h1>Create a new repository</h1>
+      <p class="subtitle">
+        A CodeVault repository stores metadata, content entries, and visibility settings.
+      </p>
+    </div>
+
+    <div class="card create-card">
+      <app-alert-banner
+        type="error"
+        [message]="errorMessage()"
+        [dismissible]="true"
+        (dismissed)="errorMessage.set(null)"
+      />
+
+      <form class="create-form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="form-field">
+          <label class="form-label" for="repo-name">Repository name *</label>
+          <input
+            id="repo-name"
+            type="text"
+            class="form-control"
+            formControlName="name"
+            placeholder="my-awesome-repo"
+          />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="field-error">Repository name is required.</span>
+          }
+          <span class="field-hint">Repository names are globally unique in CodeVault.</span>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="repo-description">Description</label>
+          <textarea
+            id="repo-description"
+            class="form-control"
+            formControlName="description"
+            placeholder="Short summary of what this repository contains"
+          ></textarea>
+        </div>
+
+        <div class="form-field">
+          <span class="form-label">Visibility</span>
+          <div class="visibility-options">
+            <label class="vis-option" [class.selected]="form.controls.visibility.value === true">
+              <input type="radio" formControlName="visibility" [value]="true" />
+              <div>
+                <strong>Public</strong>
+                <p>Visible to everyone on Explore and Dashboard community feed.</p>
+              </div>
+            </label>
+
+            <label class="vis-option" [class.selected]="form.controls.visibility.value === false">
+              <input type="radio" formControlName="visibility" [value]="false" />
+              <div>
+                <strong>Private</strong>
+                <p>Hidden from community Explore; only visible to you in the UI.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="repo-content">Initial content entries (optional)</label>
+          <textarea
+            id="repo-content"
+            class="form-control mono"
+            formControlName="initialContent"
+            placeholder="One entry per line (e.g., README.md, src/index.ts)"
+          ></textarea>
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Creating...' : 'Create repository' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

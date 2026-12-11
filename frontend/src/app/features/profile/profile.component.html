@@ -1,0 +1,174 @@
+<app-navbar />
+
+<div class="page-container">
+  <div class="alerts-stack">
+    <app-alert-banner
+      type="error"
+      [message]="errorMessage()"
+      [dismissible]="true"
+      (dismissed)="errorMessage.set(null)"
+    />
+    <app-alert-banner
+      type="success"
+      [message]="successMessage()"
+      [dismissible]="true"
+      (dismissed)="successMessage.set(null)"
+    />
+  </div>
+
+  @if (loading()) {
+    <div class="card empty-state">Loading profile...</div>
+  } @else {
+    @if (profile(); as user) {
+    <div class="profile-grid">
+      <aside class="card profile-summary">
+        <div class="avatar-circle">{{ user.username.slice(0, 1).toUpperCase() }}</div>
+        <h1 class="username">{{ user.username }}</h1>
+        <p class="email">{{ user.email }}</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-value">{{ repositories().length }}</span>
+            <span class="stat-label">Repositories</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value">{{ publicCount() }}</span>
+            <span class="stat-label">Public</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-value">{{ privateCount() }}</span>
+            <span class="stat-label">Private</span>
+          </div>
+        </div>
+
+        <div class="meta-details">
+          <div>
+            <span class="meta-label">User ID</span>
+            <code class="mono meta-val">{{ user._id }}</code>
+          </div>
+          @if (user.createdAt) {
+            <div>
+              <span class="meta-label">Member since</span>
+              <span class="meta-val">{{ user.createdAt | date: 'mediumDate' }}</span>
+            </div>
+          }
+        </div>
+      </aside>
+
+      <main class="profile-main">
+        <section class="card">
+          <h2>Account Settings</h2>
+          <p class="field-hint section-sub">
+            Update your email address or password. Note: the backend
+            <code class="mono">PUT /updateProfile/:id</code> endpoint does not modify usernames.
+          </p>
+
+          <form class="settings-form" [formGroup]="updateForm" (ngSubmit)="saveProfile()">
+            <div class="form-field">
+              <label class="form-label" for="profile-username">Username</label>
+              <input
+                id="profile-username"
+                type="text"
+                class="form-control"
+                [value]="user.username"
+                disabled
+              />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="profile-email">Email address</label>
+              <input
+                id="profile-email"
+                type="email"
+                class="form-control"
+                formControlName="email"
+              />
+              @if (updateForm.controls.email.touched && updateForm.controls.email.invalid) {
+                <span class="field-error">Enter a valid email address.</span>
+              }
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="profile-password">New password (optional)</label>
+              <input
+                id="profile-password"
+                type="password"
+                class="form-control"
+                formControlName="password"
+                placeholder="Leave blank to keep current password"
+                autocomplete="new-password"
+              />
+              @if (
+                updateForm.controls.password.touched &&
+                updateForm.controls.password.value.length > 0 &&
+                updateForm.controls.password.invalid
+              ) {
+                <span class="field-error">New password must be at least 6 characters.</span>
+              }
+            </div>
+
+            <div>
+              <button type="submit" class="btn btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Saving...' : 'Update profile' }}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="repos-head">
+            <h2>Your Repositories ({{ repositories().length }})</h2>
+            <a routerLink="/create" class="btn btn-secondary btn-sm">+ New Repository</a>
+          </div>
+
+          @if (repositories().length === 0) {
+            <p class="field-hint">No repositories created yet.</p>
+          } @else {
+            <ul class="profile-repo-list">
+              @for (repo of repositories(); track repo._id) {
+                <li class="profile-repo-item">
+                  <div class="repo-row-left">
+                    <a [routerLink]="['/repo', repo._id]" class="repo-link">{{ repo.name }}</a>
+                    <p class="field-hint">{{ repo.description || 'No description' }}</p>
+                  </div>
+                  <app-status-badge [variant]="repo.visibility !== false ? 'public' : 'private'">
+                    {{ repo.visibility !== false ? 'Public' : 'Private' }}
+                  </app-status-badge>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="card danger-zone">
+          <div>
+            <h2>Danger Zone</h2>
+            <p class="field-hint">
+              Deleting your profile permanently removes your user account via
+              <code class="mono">DELETE /deleteProfile/:id</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="deleting()"
+            (click)="confirmDeleteOpen.set(true)"
+          >
+            Delete Account
+          </button>
+        </section>
+      </main>
+    </div>
+    }
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="confirmDeleteOpen()"
+  title="Delete user profile"
+  message="This will permanently delete your CodeVault user account and sign you out. Continue?"
+  confirmLabel="Delete Account"
+  [busy]="deleting()"
+  (confirmed)="confirmDeleteProfile()"
+  (cancelled)="confirmDeleteOpen.set(false)"
+/>

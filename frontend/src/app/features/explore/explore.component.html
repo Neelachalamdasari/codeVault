@@ -1,0 +1,118 @@
+<app-navbar />
+
+<div class="page-container">
+  <div class="explore-header">
+    <div>
+      <h1>Explore CodeVault</h1>
+      <p class="subtitle">
+        Browse public repositories, search by exact repository name, and view registered users.
+      </p>
+    </div>
+  </div>
+
+  <app-alert-banner
+    type="error"
+    [message]="errorMessage()"
+    [dismissible]="true"
+    (dismissed)="errorMessage.set(null)"
+  />
+
+  <div class="explore-grid">
+    <main class="explore-main">
+      <div class="card search-panel">
+        <div class="form-field">
+          <label class="form-label" for="explore-filter">Filter repositories</label>
+          <input
+            id="explore-filter"
+            type="search"
+            class="form-control"
+            placeholder="Filter by repository name, description, or owner..."
+            [ngModel]="filterText()"
+            (ngModelChange)="filterText.set($event)"
+          />
+        </div>
+
+        <form class="exact-lookup" (ngSubmit)="lookupByExactName()">
+          <div class="form-field exact-input">
+            <label class="form-label" for="exact-name">
+              Exact backend name lookup (<span class="mono">GET /repo/name/:name</span>)
+            </label>
+            <input
+              id="exact-name"
+              type="text"
+              class="form-control"
+              placeholder="Exact repository name"
+              [ngModel]="exactNameQuery()"
+              (ngModelChange)="exactNameQuery.set($event)"
+              name="exactName"
+            />
+          </div>
+          <div class="exact-actions">
+            <button type="submit" class="btn btn-secondary" [disabled]="lookupLoading()">
+              {{ lookupLoading() ? 'Searching...' : 'Lookup' }}
+            </button>
+            @if (exactLookupResults() !== null) {
+              <button type="button" class="btn btn-secondary" (click)="clearExactLookup()">
+                Clear
+              </button>
+            }
+          </div>
+        </form>
+      </div>
+
+      @if (exactLookupResults(); as results) {
+        <section class="lookup-results">
+          <h2 class="section-title">Exact Lookup Results ({{ results.length }})</h2>
+          @if (results.length === 0) {
+            <div class="empty-state">No accessible repository found with that exact name.</div>
+          } @else {
+            <div class="repo-list">
+              @for (repo of results; track repo._id) {
+                <app-repo-card [repo]="repo" [isOwner]="isRepoOwner(repo)" />
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <section class="all-repos-section">
+        <h2 class="section-title">
+          Public &amp; Accessible Repositories ({{ visibleRepositories().length }})
+        </h2>
+
+        @if (loading()) {
+          <div class="card empty-state">Loading repositories...</div>
+        } @else if (visibleRepositories().length === 0) {
+          <div class="empty-state">No public repositories match your filter.</div>
+        } @else {
+          <div class="repo-list">
+            @for (repo of visibleRepositories(); track repo._id) {
+              <app-repo-card [repo]="repo" [isOwner]="isRepoOwner(repo)" />
+            }
+          </div>
+        }
+      </section>
+    </main>
+
+    <aside class="card users-panel">
+      <h2 class="section-title">Developers ({{ users().length }})</h2>
+      @if (loading()) {
+        <p class="field-hint">Loading users...</p>
+      } @else if (users().length === 0) {
+        <p class="field-hint">No registered users found.</p>
+      } @else {
+        <ul class="user-list">
+          @for (user of users(); track user._id) {
+            <li class="user-item">
+              <div class="user-avatar">{{ user.username.slice(0, 1).toUpperCase() }}</div>
+              <div class="user-info">
+                <span class="user-name">{{ user.username }}</span>
+                <span class="user-email">{{ user.email }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  </div>
+</div>
